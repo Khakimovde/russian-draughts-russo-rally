@@ -212,6 +212,10 @@ async function run(auth: string | null, body: unknown): Promise<unknown> {
     case "admin_settings": {
       const { error } = await db.from("app_settings").update(input.settings).eq("id", 1);
       if (error) throw error;
+      // Keep the bot's own "open app" button pointing at the same address as the menu button.
+      if (input.settings.webapp_url) {
+        await tg("setChatMenuButton", { menu_button: { type: "web_app", text: "O‘yin", web_app: { url: input.settings.webapp_url } } }).catch(() => undefined);
+      }
       return { ok: true };
     }
     case "admin_process": {

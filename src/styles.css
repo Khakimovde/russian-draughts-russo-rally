@@ -86,3 +86,6 @@ html,body{width:100%;height:100%;overflow:hidden;overscroll-behavior:none}
 .admin-actions,.admin-row,.admin-search{display:flex;gap:6px;align-items:center}.admin-row .name-input,.admin-search .name-input{flex:1;min-width:0}.admin-row select{height:38px;border-radius:10px;border:1px solid var(--border);background:var(--card);color:var(--foreground);font-weight:800;padding:0 6px}
 .admin-actions button,.admin-row button,.admin-search button{width:38px;height:38px;flex-shrink:0;border-radius:10px;border:0;display:grid;place-items:center;color:white;background:var(--primary)}.admin-actions button.ok,.admin-row button.ok{background:oklch(.62 .19 150)}.admin-actions button.no{background:oklch(.58 .22 25)}.admin-card button:disabled{opacity:.5}
 .gate{background:oklch(.2 .09 265/.82);border:2px solid var(--border);border-radius:22px;margin:auto 0;flex:0 1 auto;padding:18px 14px}
+.home .home-title .title-logo{height:100%;max-height:100%;width:auto;max-width:112%}.home .balance,.home .som-under{position:relative;z-index:2}.home .som-under{margin:0 0 5px;font-size:13px}
+.home .home-title{grid-template-rows:minmax(0,1fr);grid-template-columns:minmax(0,1fr)}.home .home-title .title-logo{min-height:0;justify-self:center}
+.home .som-under{width:fit-content;margin:0 auto 5px;padding:1px 12px;border-radius:99px;background:oklch(.2 .06 75/.82)}
