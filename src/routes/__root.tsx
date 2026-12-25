@@ -101,7 +101,11 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { rel: "stylesheet", href: "https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800;900;1000&display=swap" },
     ],
     // Telegram's Mini App bridge: gives the app the signed launch data that identifies the player.
-    scripts: [{ src: "https://telegram.org/js/telegram-web-app.js" }],
+    scripts: [
+      { src: "https://telegram.org/js/telegram-web-app.js" },
+      // Monetag ads SDK: defines window.show_12567845 (see src/lib/ads.ts).
+      { src: "https://libtl.com/sdk.js", "data-zone": "12567845", "data-sdk": "show_12567845" },
+    ],
   }),
   shellComponent: RootShell,
   component: RootComponent,

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { initDataCheckString, verifyInitData } from "@/lib/telegram.server";
-import { somValue, weeklyLimit, withdrawProblem } from "@/lib/wallet";
+import { countdown, nextDayStart, nextWeekStart, playsLeft, somValue, weeklyLimit, withdrawProblem } from "@/lib/wallet";
 
 const limits = { none: 20000, bronze: 50000, silver: 150000, gold: 500000 };
 const base = { balance: 1_000_000, somPer1000Coins: 100, minSom: 10000, weekUsedSom: 0 };
@@ -35,6 +35,37 @@ describe("Weekly withdrawal limits", () => {
   it("blocks more than the balance and less than the minimum", () => {
     expect(withdrawProblem({ ...base, coins: 2_000_000, weekLimitSom: 500000 })).toBe("BALANCE");
     expect(withdrawProblem({ ...base, coins: 50_000, weekLimitSom: 500000 })).toBe("MIN");
+  });
+});
+
+describe("Daily game limit", () => {
+  const plays = { none: 6, bronze: 10, silver: 20, gold: 40 };
+  it("gives a regular player 6 games a day and each VIP level twice its old number", () => {
+    expect(playsLeft("none", plays, 0)).toBe(6);
+    expect(playsLeft("bronze", plays, 0)).toBe(10);
+    expect(playsLeft("silver", plays, 0)).toBe(20);
+    expect(playsLeft("gold", plays, 0)).toBe(40);
+  });
+  it("leaves nothing once the limit is used up", () => {
+    expect(playsLeft("none", plays, 5)).toBe(1);
+    expect(playsLeft("none", plays, 6)).toBe(0);
+    expect(playsLeft("none", plays, 9)).toBe(0);
+  });
+  it("opens again at the next Tashkent midnight", () => {
+    // Friday 25 Dec 2026, 20:06 in Tashkent
+    const now = Date.UTC(2026, 11, 25, 15, 6, 0);
+    expect(nextDayStart(now)).toBe(Date.UTC(2026, 11, 25, 19, 0, 0));
+    expect(countdown(nextDayStart(now) - now)).toBe("03:54:00");
+  });
+});
+
+describe("Weekly limit reset", () => {
+  it("counts down to Monday midnight in Tashkent", () => {
+    const now = Date.UTC(2026, 11, 25, 15, 6, 0);
+    expect(nextWeekStart(now)).toBe(Date.UTC(2026, 11, 27, 19, 0, 0));
+    expect(countdown(nextWeekStart(now) - now)).toBe("2 kun 03:54:00");
+    // exactly at Monday midnight the next reset is a full week away
+    expect(nextWeekStart(Date.UTC(2026, 11, 27, 19, 0, 0))).toBe(Date.UTC(2027, 0, 3, 19, 0, 0));
   });
 });
 

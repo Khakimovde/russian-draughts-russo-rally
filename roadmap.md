@@ -23,3 +23,11 @@
 - [x] `npm run build` gives a `dist` folder for plain file hosting.
 - [ ] Waiting on the user: publish the app (Mini App address and API live there) and make @Checkersgold_bot an admin of @Checkers_Gold (subscription check returned "chat not found").
 - [ ] Not verified with a real Telegram account: /start flow end to end, admin panel as ID 5326022510.
+
+## Levels, play limit, ads
+- [x] Level names (Oddiy/Bronza/Kumush/Oltin) with colours on home and profile; Telegram photo fills the circle.
+- [x] VIP screen fits the phone, shows current level.
+- [x] "Pul yechish" screen: levels, weekly limits, countdown when the limit is full.
+- [x] Daily game limit (6/10/20/40) with countdown; start screen with one Monetag ad per game.
+- [x] Profile: achievements, game settings and level number removed.
+- [ ] Not verified inside Telegram: the Monetag ad actually showing.

@@ -11,6 +11,36 @@ export function weeklyLimit(vip: string, limits: Limits): number {
   return vip === "gold" || vip === "silver" || vip === "bronze" ? limits[vip] : limits.none;
 }
 
+// Daily game limit: same level lookup as the weekly withdrawal limit.
+export function playsLeft(vip: string, limits: Limits, usedToday: number): number {
+  return Math.max(0, weeklyLimit(vip, limits) - usedToday);
+}
+
+// Days and weeks turn over at Tashkent midnight (UTC+5, no daylight saving), as in the database.
+const DAY_MS = 86_400_000;
+const TASHKENT_MS = 5 * 3_600_000;
+
+export function tashkentDay(now: number): string {
+  return new Date(now + TASHKENT_MS).toISOString().slice(0, 10);
+}
+
+export function nextDayStart(now: number): number {
+  return (Math.floor((now + TASHKENT_MS) / DAY_MS) + 1) * DAY_MS - TASHKENT_MS;
+}
+
+// Weeks start on Monday; day 0 of the epoch was a Thursday.
+export function nextWeekStart(now: number): number {
+  const day = Math.floor((now + TASHKENT_MS) / DAY_MS);
+  return (day - ((day + 3) % 7) + 7) * DAY_MS - TASHKENT_MS;
+}
+
+export function countdown(ms: number): string {
+  const total = Math.max(0, Math.floor(ms / 1000));
+  const days = Math.floor(total / 86400);
+  const clock = [Math.floor(total / 3600) % 24, Math.floor(total / 60) % 60, total % 60].map((v) => String(v).padStart(2, "0")).join(":");
+  return days ? `${days} kun ${clock}` : clock;
+}
+
 export type WithdrawProblem = "AMOUNT" | "BALANCE" | "MIN" | "LIMIT";
 
 export function withdrawProblem(input: {
@@ -36,6 +66,8 @@ export const problemText: Record<string, string> = {
   LIMIT: "Bu summa haftalik yechish limitingizdan oshib ketadi.",
   SPIN_WAIT: "Aylantirish hali tayyor emas. Keyinroq urinib ko‘ring.",
   TOO_FAST: "Natija juda tez yuborildi. Biroz kuting.",
+  PLAY_LIMIT: "Bugungi o‘yinlar limiti tugadi. Ertaga qayting.",
+  NO_GAME: "Avval o‘yinni boshlang.",
   NO_PLAYER: "O‘yinchi topilmadi.",
   NO_REQUEST: "So‘rov topilmadi.",
   DONE: "Bu so‘rov allaqachon ko‘rib chiqilgan.",

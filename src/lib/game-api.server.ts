@@ -3,7 +3,7 @@ import { z } from "zod";
 import { supabaseAdmin as db } from "@/integrations/supabase/client.server";
 import type { AdminSettings, AdminUser, Info, Leader, Player, Withdrawal } from "./game-types";
 import { displayName, getBotId, tg, verifyInitData, type TgUser } from "./telegram.server";
-import { problemText } from "./wallet";
+import { problemText, tashkentDay } from "./wallet";
 
 class ApiError extends Error {
   constructor(
@@ -18,6 +18,7 @@ const vip = z.enum(["none", "bronze", "silver", "gold"]);
 const count = z.number().int().min(0).max(1_000_000_000);
 const schema = z.discriminatedUnion("action", [
   z.object({ action: z.literal("me") }),
+  z.object({ action: z.literal("start") }),
   z.object({ action: z.literal("result"), won: z.boolean() }),
   z.object({ action: z.literal("difficulty"), difficulty: z.enum(["easy", "medium", "hard"]) }),
   z.object({ action: z.literal("spin") }),
@@ -30,6 +31,7 @@ const schema = z.discriminatedUnion("action", [
     settings: z.object({
       som_per_1000_coins: count, win_reward: count, referral_bonus: count, start_coins: count, min_withdraw_som: count,
       limit_none: count, limit_bronze: count, limit_silver: count, limit_gold: count,
+      play_none: count, play_bronze: count, play_silver: count, play_gold: count,
       channel: z.string().trim().regex(/^(@[A-Za-z0-9_]{4,64})?$/),
       webapp_url: z.string().trim().max(300).regex(/^(https:\/\/\S+)?$/),
     }),
@@ -115,6 +117,8 @@ async function me(row: Row): Promise<{ player: Player; info: Info }> {
       min_withdraw_som: settings.min_withdraw_som,
       limits: { none: settings.limit_none, bronze: settings.limit_bronze, silver: settings.limit_silver, gold: settings.limit_gold },
       week_used: used.data ?? 0,
+      play_limits: { none: settings.play_none, bronze: settings.play_bronze, silver: settings.play_silver, gold: settings.play_gold },
+      plays_today: row.plays_day === tashkentDay(Date.now()) ? row.plays_count : 0,
       referrals: refs.count ?? 0,
       is_admin: admin,
       registered: !!row.phone && (row.subscribed || !settings.channel),
@@ -163,6 +167,11 @@ async function run(auth: string | null, body: unknown): Promise<unknown> {
   }
 
   switch (input.action) {
+    case "start": {
+      const { data, error } = await db.rpc("tg_game_start", { _id: id });
+      if (error) ruleError(error);
+      return { used: data ?? 0 };
+    }
     case "result": {
       const { data, error } = await db.rpc("tg_game_result", { _id: id, _won: input.won });
       if (error) ruleError(error);

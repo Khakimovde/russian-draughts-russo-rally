@@ -19,6 +19,8 @@ export type Info = {
   min_withdraw_som: number;
   limits: Limits;
   week_used: number;
+  play_limits: Limits;
+  plays_today: number;
   referrals: number;
   is_admin: boolean;
   registered: boolean;
@@ -45,6 +47,10 @@ export type AdminSettings = {
   limit_bronze: number;
   limit_silver: number;
   limit_gold: number;
+  play_none: number;
+  play_bronze: number;
+  play_silver: number;
+  play_gold: number;
   channel: string;
   webapp_url: string;
 };

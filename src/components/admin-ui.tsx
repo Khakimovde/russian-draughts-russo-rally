@@ -7,15 +7,19 @@ import {usePlayer} from './game-context';
 const numberFields:{key:Exclude<keyof AdminSettings,'channel'|'webapp_url'>;label:string}[]=[
  {key:'som_per_1000_coins',label:'1 000 tanga necha so‘m'},
  {key:'min_withdraw_som',label:'Eng kam yechish (so‘m)'},
- {key:'limit_none',label:'Haftalik limit: VIPsiz (so‘m)'},
+ {key:'limit_none',label:'Haftalik limit: Oddiy (so‘m)'},
  {key:'limit_bronze',label:'Haftalik limit: Bronza (so‘m)'},
  {key:'limit_silver',label:'Haftalik limit: Kumush (so‘m)'},
  {key:'limit_gold',label:'Haftalik limit: Oltin (so‘m)'},
+ {key:'play_none',label:'Kunlik o‘yin: Oddiy'},
+ {key:'play_bronze',label:'Kunlik o‘yin: Bronza'},
+ {key:'play_silver',label:'Kunlik o‘yin: Kumush'},
+ {key:'play_gold',label:'Kunlik o‘yin: Oltin'},
  {key:'win_reward',label:'G‘alaba mukofoti (tanga)'},
  {key:'referral_bonus',label:'Taklif bonusi (tanga)'},
  {key:'start_coins',label:'Yangi o‘yinchi tangasi'},
 ];
-const vipOptions=[['none','VIPsiz'],['bronze','Bronza'],['silver','Kumush'],['gold','Oltin']] as const;
+const vipOptions=[['none','Oddiy'],['bronze','Bronza'],['silver','Kumush'],['gold','Oltin']] as const;
 const message=(e:unknown)=>e instanceof Error?e.message:'Xatolik yuz berdi.';
 export function AdminScreen(){
  const {info,ready,setNotice,refresh}=usePlayer();const [tab,setTab]=useState<'requests'|'settings'|'users'>('requests'),[data,setData]=useState<AdminOverview|null>(null),[form,setForm]=useState<AdminSettings|null>(null),[q,setQ]=useState(''),[users,setUsers]=useState<AdminUser[]|null>(null),[delta,setDelta]=useState<Record<number,string>>({}),[busy,setBusy]=useState(false);
