@@ -9,3 +9,8 @@
 - [x] No page scrolling; fixed bottom navigation and compact screens.
 - [x] Remove duplicate home shortcuts and unwanted status text.
 - [x] Verify all screens and moves at phone and desktop sizes.
+
+## Uzbek translation
+- [x] All screens, buttons, messages and page titles in Uzbek (Latin).
+- [x] App name stays "Checkers Gold" by the user's choice.
+- [x] Verify every screen at phone size.
