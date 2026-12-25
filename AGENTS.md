@@ -31,4 +31,7 @@ use the editor.
 
 ## Game architecture
 - Keep the pure checkers engine in src/lib/checkers.ts, separate from rendering, so legal moves and computer play share the same rules.
-- Store player progress in Lovable Cloud under the anonymous authenticated player's ID; do not store progress in browser storage.
+- Players are identified by Telegram ID (tg_users); no Supabase Auth. The browser never touches the database: every read and write goes through POST /api/public/app, which verifies Telegram's Ed25519 signature on the Mini App launch data. Why: Telegram is the only identity and the frontend may be hosted elsewhere.
+- Money rules (balance, weekly limits, spin, withdrawals) are enforced in Postgres functions (tg_*), mirrored by pure helpers in src/lib/wallet.ts for the UI. Why: checks must be atomic.
+- The bot talks to Telegram only through the Lovable Telegram connector gateway (src/lib/telegram.server.ts); its webhook is /api/public/telegram/webhook.
+- React + TypeScript only; `npm run build` must produce a `dist` folder the user uploads to plain file hosting, with the API staying on Lovable Cloud.

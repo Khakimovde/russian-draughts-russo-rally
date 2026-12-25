@@ -1,7 +1,7 @@
 import {fireEvent,render,screen,cleanup} from '@testing-library/react';
 import {afterEach,describe,expect,it,vi} from 'vitest';
 import {GameProvider,usePlayer} from '@/components/game-context';
-vi.mock('@/integrations/supabase/client',()=>({supabase:{auth:{getSession:()=>new Promise(()=>{})}}}));
+vi.mock('@/lib/api',()=>({api:()=>new Promise(()=>{}),authHeader:()=>'dev',telegramApp:()=>undefined}));
 afterEach(cleanup);
 function SoundControl(){const {sound,setSound}=usePlayer();return <button onClick={()=>setSound(!sound)}>{sound?'Sound on':'Sound off'}</button>;}
 describe('Game sound preference',()=>{

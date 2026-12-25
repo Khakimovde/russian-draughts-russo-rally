@@ -10,6 +10,7 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as AdminRouteImport } from './routes/admin'
 import { Route as FriendsRouteImport } from './routes/friends'
 import { Route as GameRouteImport } from './routes/game'
 import { Route as LeaderboardRouteImport } from './routes/leaderboard'
@@ -17,10 +18,17 @@ import { Route as ProfileRouteImport } from './routes/profile'
 import { Route as VipRouteImport } from './routes/vip'
 import { Route as WalletRouteImport } from './routes/wallet'
 import { Route as WheelRouteImport } from './routes/wheel'
+import { Route as ApiPublicAppRouteImport } from './routes/api/public/app'
+import { Route as ApiPublicTelegramWebhookRouteImport } from './routes/api/public/telegram/webhook'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AdminRoute = AdminRouteImport.update({
+  id: '/admin',
+  path: '/admin',
   getParentRoute: () => rootRouteImport,
 } as any)
 const FriendsRoute = FriendsRouteImport.update({
@@ -58,9 +66,21 @@ const WheelRoute = WheelRouteImport.update({
   path: '/wheel',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiPublicAppRoute = ApiPublicAppRouteImport.update({
+  id: '/api/public/app',
+  path: '/api/public/app',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPublicTelegramWebhookRoute =
+  ApiPublicTelegramWebhookRouteImport.update({
+    id: '/api/public/telegram/webhook',
+    path: '/api/public/telegram/webhook',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/admin': typeof AdminRoute
   '/friends': typeof FriendsRoute
   '/game': typeof GameRoute
   '/leaderboard': typeof LeaderboardRoute
@@ -68,9 +88,12 @@ export interface FileRoutesByFullPath {
   '/vip': typeof VipRoute
   '/wallet': typeof WalletRoute
   '/wheel': typeof WheelRoute
+  '/api/public/app': typeof ApiPublicAppRoute
+  '/api/public/telegram/webhook': typeof ApiPublicTelegramWebhookRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/admin': typeof AdminRoute
   '/friends': typeof FriendsRoute
   '/game': typeof GameRoute
   '/leaderboard': typeof LeaderboardRoute
@@ -78,10 +101,13 @@ export interface FileRoutesByTo {
   '/vip': typeof VipRoute
   '/wallet': typeof WalletRoute
   '/wheel': typeof WheelRoute
+  '/api/public/app': typeof ApiPublicAppRoute
+  '/api/public/telegram/webhook': typeof ApiPublicTelegramWebhookRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/admin': typeof AdminRoute
   '/friends': typeof FriendsRoute
   '/game': typeof GameRoute
   '/leaderboard': typeof LeaderboardRoute
@@ -89,11 +115,14 @@ export interface FileRoutesById {
   '/vip': typeof VipRoute
   '/wallet': typeof WalletRoute
   '/wheel': typeof WheelRoute
+  '/api/public/app': typeof ApiPublicAppRoute
+  '/api/public/telegram/webhook': typeof ApiPublicTelegramWebhookRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
+    | '/admin'
     | '/friends'
     | '/game'
     | '/leaderboard'
@@ -101,9 +130,12 @@ export interface FileRouteTypes {
     | '/vip'
     | '/wallet'
     | '/wheel'
+    | '/api/public/app'
+    | '/api/public/telegram/webhook'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
+    | '/admin'
     | '/friends'
     | '/game'
     | '/leaderboard'
@@ -111,9 +143,12 @@ export interface FileRouteTypes {
     | '/vip'
     | '/wallet'
     | '/wheel'
+    | '/api/public/app'
+    | '/api/public/telegram/webhook'
   id:
     | '__root__'
     | '/'
+    | '/admin'
     | '/friends'
     | '/game'
     | '/leaderboard'
@@ -121,10 +156,13 @@ export interface FileRouteTypes {
     | '/vip'
     | '/wallet'
     | '/wheel'
+    | '/api/public/app'
+    | '/api/public/telegram/webhook'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  AdminRoute: typeof AdminRoute
   FriendsRoute: typeof FriendsRoute
   GameRoute: typeof GameRoute
   LeaderboardRoute: typeof LeaderboardRoute
@@ -132,6 +170,8 @@ export interface RootRouteChildren {
   VipRoute: typeof VipRoute
   WalletRoute: typeof WalletRoute
   WheelRoute: typeof WheelRoute
+  ApiPublicAppRoute: typeof ApiPublicAppRoute
+  ApiPublicTelegramWebhookRoute: typeof ApiPublicTelegramWebhookRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -141,6 +181,13 @@ declare module '@tanstack/react-router' {
       path: '/'
       fullPath: '/'
       preLoaderRoute: typeof IndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/admin': {
+      id: '/admin'
+      path: '/admin'
+      fullPath: '/admin'
+      preLoaderRoute: typeof AdminRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/friends': {
@@ -192,11 +239,26 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof WheelRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/app': {
+      id: '/api/public/app'
+      path: '/api/public/app'
+      fullPath: '/api/public/app'
+      preLoaderRoute: typeof ApiPublicAppRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/telegram/webhook': {
+      id: '/api/public/telegram/webhook'
+      path: '/api/public/telegram/webhook'
+      fullPath: '/api/public/telegram/webhook'
+      preLoaderRoute: typeof ApiPublicTelegramWebhookRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  AdminRoute: AdminRoute,
   FriendsRoute: FriendsRoute,
   GameRoute: GameRoute,
   LeaderboardRoute: LeaderboardRoute,
@@ -204,6 +266,8 @@ const rootRouteChildren: RootRouteChildren = {
   VipRoute: VipRoute,
   WalletRoute: WalletRoute,
   WheelRoute: WheelRoute,
+  ApiPublicAppRoute: ApiPublicAppRoute,
+  ApiPublicTelegramWebhookRoute: ApiPublicTelegramWebhookRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

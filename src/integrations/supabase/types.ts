@@ -14,6 +14,52 @@ export type Database = {
   }
   public: {
     Tables: {
+      app_settings: {
+        Row: {
+          channel: string
+          id: number
+          limit_bronze: number
+          limit_gold: number
+          limit_none: number
+          limit_silver: number
+          min_withdraw_som: number
+          referral_bonus: number
+          som_per_1000_coins: number
+          start_coins: number
+          webapp_url: string
+          win_reward: number
+        }
+        ComputedFields: never
+        Insert: {
+          channel?: string
+          id?: number
+          limit_bronze?: number
+          limit_gold?: number
+          limit_none?: number
+          limit_silver?: number
+          min_withdraw_som?: number
+          referral_bonus?: number
+          som_per_1000_coins?: number
+          start_coins?: number
+          webapp_url?: string
+          win_reward?: number
+        }
+        Update: {
+          channel?: string
+          id?: number
+          limit_bronze?: number
+          limit_gold?: number
+          limit_none?: number
+          limit_silver?: number
+          min_withdraw_som?: number
+          referral_bonus?: number
+          som_per_1000_coins?: number
+          start_coins?: number
+          webapp_url?: string
+          win_reward?: number
+        }
+        Relationships: []
+      }
       game_players: {
         Row: {
           coins: number
@@ -48,12 +94,142 @@ export type Database = {
         }
         Relationships: []
       }
+      tg_admins: {
+        Row: {
+          telegram_id: number
+        }
+        ComputedFields: never
+        Insert: {
+          telegram_id: number
+        }
+        Update: {
+          telegram_id?: number
+        }
+        Relationships: []
+      }
+      tg_users: {
+        Row: {
+          coins: number
+          created_at: string
+          difficulty: string
+          first_name: string
+          games: number
+          last_name: string
+          last_result_at: string | null
+          last_spin: string | null
+          phone: string | null
+          photo_url: string | null
+          referral_paid: boolean
+          referred_by: number | null
+          subscribed: boolean
+          telegram_id: number
+          username: string | null
+          vip: string
+          wins: number
+        }
+        ComputedFields: never
+        Insert: {
+          coins?: number
+          created_at?: string
+          difficulty?: string
+          first_name?: string
+          games?: number
+          last_name?: string
+          last_result_at?: string | null
+          last_spin?: string | null
+          phone?: string | null
+          photo_url?: string | null
+          referral_paid?: boolean
+          referred_by?: number | null
+          subscribed?: boolean
+          telegram_id: number
+          username?: string | null
+          vip?: string
+          wins?: number
+        }
+        Update: {
+          coins?: number
+          created_at?: string
+          difficulty?: string
+          first_name?: string
+          games?: number
+          last_name?: string
+          last_result_at?: string | null
+          last_spin?: string | null
+          phone?: string | null
+          photo_url?: string | null
+          referral_paid?: boolean
+          referred_by?: number | null
+          subscribed?: boolean
+          telegram_id?: number
+          username?: string | null
+          vip?: string
+          wins?: number
+        }
+        Relationships: []
+      }
+      withdrawals: {
+        Row: {
+          card: string
+          coins: number
+          created_at: string
+          id: string
+          processed_at: string | null
+          som: number
+          status: string
+          telegram_id: number
+        }
+        ComputedFields: never
+        Insert: {
+          card: string
+          coins: number
+          created_at?: string
+          id?: string
+          processed_at?: string | null
+          som: number
+          status?: string
+          telegram_id: number
+        }
+        Update: {
+          card?: string
+          coins?: number
+          created_at?: string
+          id?: string
+          processed_at?: string | null
+          som?: number
+          status?: string
+          telegram_id?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "withdrawals_telegram_id_fkey"
+            columns: ["telegram_id"]
+            isOneToOne: false
+            referencedRelation: "tg_users"
+            referencedColumns: ["telegram_id"]
+          },
+        ]
+      }
     }
     Views: {
       [_ in never]: never
     }
     Functions: {
       spin_daily: { Args: Record<PropertyKey, never>; Returns: number }
+      tg_game_result: { Args: { _id: number; _won: boolean }; Returns: number }
+      tg_referral_pay: { Args: { _id: number }; Returns: number }
+      tg_spin: { Args: { _id: number }; Returns: number }
+      tg_week_limit: { Args: { _vip: string }; Returns: number }
+      tg_week_start: { Args: Record<PropertyKey, never>; Returns: string }
+      tg_week_used: { Args: { _id: number }; Returns: number }
+      tg_withdraw: {
+        Args: { _card: string; _coins: number; _id: number }
+        Returns: string
+      }
+      tg_withdraw_process: {
+        Args: { _approve: boolean; _wid: string }
+        Returns: undefined
+      }
     }
     Enums: {
       [_ in never]: never

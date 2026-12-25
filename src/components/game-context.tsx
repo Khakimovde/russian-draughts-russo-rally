@@ -1,14 +1,16 @@
 import {createContext,useContext,useEffect,useState,useCallback,type ReactNode} from 'react';
-import {supabase} from '@/integrations/supabase/client';
-import type {Database} from '@/integrations/supabase/types';
-type Player=Database['public']['Tables']['game_players']['Row'];
-const defaults:Player={user_id:'',name:'Senzu',coins:12450,wins:0,games:0,difficulty:'medium',last_spin:null,vip:'none'};
-const Context=createContext<{player:Player;ready:boolean;sound:boolean;setSound:(s:boolean)=>void;notice:string;setNotice:(s:string)=>void;save:(p:Partial<Player>)=>Promise<void>;refresh:()=>Promise<void>}>({player:defaults,ready:false,sound:true,setSound:()=>{},notice:'',setNotice:()=>{},save:async()=>{},refresh:async()=>{}});
+import {api,authHeader,telegramApp} from '@/lib/api';
+import type {Info,MeResponse,Player} from '@/lib/game-types';
+const defaults:Player={telegram_id:0,name:'O‘yinchi',username:null,photo_url:null,coins:0,wins:0,games:0,difficulty:'medium',last_spin:null,vip:'none'};
+const defaultInfo:Info={som_per_1000_coins:0,win_reward:100,referral_bonus:0,min_withdraw_som:0,limits:{none:0,bronze:0,silver:0,gold:0},week_used:0,referrals:0,is_admin:false,registered:true};
+// 'outside' = opened outside Telegram; 'unregistered' = phone/channel steps in the bot are not finished.
+type Gate='outside'|'unregistered'|null;
+type Value={player:Player;info:Info;ready:boolean;gate:Gate;sound:boolean;setSound:(s:boolean)=>void;notice:string;setNotice:(s:string)=>void;refresh:()=>Promise<void>};
+const Context=createContext<Value>({player:defaults,info:defaultInfo,ready:false,gate:null,sound:true,setSound:()=>{},notice:'',setNotice:()=>{},refresh:async()=>{}});
 export const usePlayer=()=>useContext(Context);
 export function GameProvider({children}:{children:ReactNode}) {
- const [player,setPlayer]=useState(defaults),[ready,setReady]=useState(false),[notice,setNotice]=useState(''),[sound,setSound]=useState(true);
- const refresh=useCallback(async()=>{const {data:{session}}=await supabase.auth.getSession();if(!session)return;const {data,error}=await supabase.from('game_players').select('*').eq('user_id',session.user.id).single();if(error)throw error;if(data)setPlayer(data);},[]);
- useEffect(()=>{let active=true;async function init(){try{let {data:{session}}=await supabase.auth.getSession();if(!session){const result=await supabase.auth.signInAnonymously();if(result.error)throw result.error;session=result.data.session;}if(!session)throw Error('Session missing');const {error}=await supabase.from('game_players').upsert({user_id:session.user.id},{onConflict:'user_id',ignoreDuplicates:true});if(error)throw error;await refresh();if(active)setReady(true);}catch{if(active)setNotice('Natijalaringizga ulanib bo‘lmadi. Sahifani yangilab, qayta urinib ko‘ring.');}}void init();return()=>{active=false;};},[refresh]);
- async function save(p:Partial<Player>){if(!player.user_id){setNotice('Iltimos, o‘yinchi ulanishini kuting.');return;}const {error}=await supabase.from('game_players').update(p).eq('user_id',player.user_id);if(error){setNotice('Saqlab bo‘lmadi. Qayta urinib ko‘ring.');return;}setPlayer(v=>({...v,...p}));}
- return <Context.Provider value={{player,ready,sound,setSound,notice,setNotice,save,refresh}}>{children}</Context.Provider>;
+ const [player,setPlayer]=useState(defaults),[info,setInfo]=useState(defaultInfo),[ready,setReady]=useState(false),[gate,setGate]=useState<Gate>(null),[notice,setNotice]=useState(''),[sound,setSound]=useState(true);
+ const refresh=useCallback(async()=>{const data=await api<MeResponse>('me');setPlayer(data.player);setInfo(data.info);setGate(data.info.registered?null:'unregistered');setReady(data.info.registered);},[]);
+ useEffect(()=>{const app=telegramApp();try{app?.ready?.();app?.expand?.();}catch{}if(!authHeader()){setGate('outside');return;}refresh().catch((e:unknown)=>setNotice(e instanceof Error?e.message:'Natijalaringizga ulanib bo‘lmadi. Qayta urinib ko‘ring.'));},[refresh]);
+ return <Context.Provider value={{player,info,ready,gate,sound,setSound,notice,setNotice,refresh}}>{children}</Context.Provider>;
 }

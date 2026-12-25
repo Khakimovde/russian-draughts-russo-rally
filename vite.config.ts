@@ -14,5 +14,9 @@ export default defineConfig({
     // Redirect TanStack Start's bundled server entry to src/server.ts (our SSR error wrapper).
     // nitro/vite builds from this
     server: { entry: "server" },
+    // Every screen is the same for all visitors (player data loads in the browser), so each is
+    // written as a static HTML file: dist/client can be uploaded to plain file hosting as is.
+    pages: ["/", "/game", "/wheel", "/friends", "/vip", "/profile", "/leaderboard", "/wallet", "/admin"].map((path) => ({ path })),
+    prerender: { enabled: true, autoStaticPathsDiscovery: false, maxRedirects: 3 },
   },
 });

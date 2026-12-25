@@ -1,0 +1,3 @@
+import {createFileRoute} from '@tanstack/react-router';
+import {AdminScreen} from '@/components/admin-ui';
+export const Route=createFileRoute('/admin')({head:()=>({meta:[{title:'Boshqaruv paneli | Checkers Gold'},{name:'description',content:'Checkers Gold boshqaruv paneli: sozlamalar, pul yechish so‘rovlari va o‘yinchilar.'},{name:'robots',content:'noindex'},{property:'og:title',content:'Boshqaruv paneli | Checkers Gold'},{property:'og:description',content:'Checkers Gold boshqaruv paneli.'},{property:'og:type',content:'website'},{name:'twitter:card',content:'summary_large_image'}]}),component:AdminScreen});
