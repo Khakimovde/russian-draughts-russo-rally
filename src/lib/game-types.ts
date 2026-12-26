@@ -11,6 +11,7 @@ export type Player = {
   difficulty: string;
   last_spin: string | null;
   vip: string;
+  vip_until: string | null;
 };
 export type Info = {
   som_per_1000_coins: number;
@@ -61,6 +62,7 @@ export type AdminUser = {
   phone: string | null;
   coins: number;
   vip: string;
+  vip_until: string | null;
   wins: number;
   games: number;
 };

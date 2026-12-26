@@ -3,7 +3,7 @@ import { z } from "zod";
 import { supabaseAdmin as db } from "@/integrations/supabase/client.server";
 import { loadSettings } from "./game-api.server";
 import { displayName, tg } from "./telegram.server";
-import { BOT_USERNAME, somValue } from "./wallet";
+import { ADMIN_USERNAME, VIP_PRICES, earningSom, somValue } from "./wallet";
 
 const from = z.object({ id: z.number().int().positive(), first_name: z.string().optional(), last_name: z.string().optional(), username: z.string().optional() });
 const updateSchema = z.object({
@@ -13,12 +13,56 @@ const updateSchema = z.object({
     text: z.string().optional(),
     contact: z.object({ phone_number: z.string(), user_id: z.number().optional() }).optional(),
   }).optional(),
-  callback_query: z.object({ id: z.string(), from, data: z.string().optional() }).optional(),
+  callback_query: z.object({ id: z.string(), from, data: z.string().optional(), message: z.object({ message_id: z.number() }).optional() }).optional(),
 });
 
 const fmt = (n: number) => String(n).replace(/\B(?=(\d{3})+(?!\d))/g, " ");
 const send = (chatId: number, text: string, markup?: Record<string, unknown>) =>
   tg("sendMessage", { chat_id: chatId, text, ...(markup ? { reply_markup: markup } : {}) });
+
+type Markup = Record<string, unknown>;
+type Settings = Awaited<ReturnType<typeof loadSettings>>;
+
+// Replaces the tapped message when there is one, so the chat keeps a single menu.
+const show = (chatId: number, messageId: number | undefined, text: string, markup: Markup) =>
+  messageId ? tg("editMessageText", { chat_id: chatId, message_id: messageId, text, reply_markup: markup }).catch(() => send(chatId, text, markup)) : send(chatId, text, markup);
+
+function menu(appUrl: string): { text: string; markup: Markup } {
+  return {
+    text: "🏠 Asosiy menyu\n\nO‘ynang, tanga yig‘ing va pulni kartangizga yeching!",
+    markup: {
+      inline_keyboard: [
+        [{ text: "❄️ Boshlash", web_app: { url: appUrl } }],
+        [{ text: "📖 O‘yin haqida", callback_data: "about" }, { text: "☃️ Aloqa", url: `https://t.me/${ADMIN_USERNAME}` }],
+      ],
+    },
+  };
+}
+
+function aboutText(s: Settings): string {
+  const perWin = somValue(s.win_reward, s.som_per_1000_coins);
+  const levels = [
+    { name: "⚪ Oddiy", price: 0, plays: s.play_none, limit: s.limit_none },
+    { name: "🥉 Bronza", price: VIP_PRICES.bronze, plays: s.play_bronze, limit: s.limit_bronze },
+    { name: "🥈 Kumush", price: VIP_PRICES.silver, plays: s.play_silver, limit: s.limit_silver },
+    { name: "🥇 Oltin", price: VIP_PRICES.gold, plays: s.play_gold, limit: s.limit_gold },
+  ];
+  const rows = levels.map((l) =>
+    [
+      `${l.name} — ${l.price ? `${fmt(l.price)} so‘m / oy` : "bepul"}`,
+      `🎮 Kuniga ${l.plays} ta o‘yin`,
+      `💰 Daromad: haftasiga ${fmt(earningSom(l.plays * 7, s.win_reward, s.som_per_1000_coins))} so‘mgacha, oyiga ${fmt(earningSom(l.plays * 30, s.win_reward, s.som_per_1000_coins))} so‘mgacha`,
+      `💸 Yechish: haftasiga ${fmt(l.limit)} so‘mgacha`,
+    ].join("\n"),
+  );
+  return [
+    "📖 Checkers Gold haqida",
+    `Shashkada kompyuterni yuting va tanga oling. Har g‘alaba: ${fmt(s.win_reward)} tanga ≈ ${fmt(perWin)} so‘m.`,
+    `Pul yechish: tangalar so‘mga almashtirilib kartangizga o‘tkaziladi. So‘rov 1 daqiqadan 24 soatgacha ko‘rib chiqiladi. Eng kam summa: ${fmt(s.min_withdraw_som)} so‘m.`,
+    ...rows,
+    `VIP daraja olingan kundan boshlab 1 oy amal qiladi. Olish uchun: @${ADMIN_USERNAME}`,
+  ].join("\n\n");
+}
 
 async function getUser(id: number) {
   const { data, error } = await db.from("tg_users").select("*").eq("telegram_id", id).maybeSingle();
@@ -67,12 +111,8 @@ async function nextStep(id: number, origin: string) {
     await send(referrer, `🎉 Do‘stingiz ${displayName(user)} o‘yinga qo‘shildi! Sizga ${fmt(settings.referral_bonus)} tanga berildi.`).catch(() => undefined);
   }
   const appUrl = settings.webapp_url || origin;
-  await send(id, "🏠 Asosiy menyu\n\nO‘ynang, tanga yig‘ing va do‘stlaringizni taklif qiling!", {
-    inline_keyboard: [
-      [{ text: "🎮 O‘yinni ochish", web_app: { url: appUrl } }],
-      [{ text: "👥 Do‘stlarni taklif qilish", callback_data: "ref" }, { text: "💰 Balansim", callback_data: "bal" }],
-    ],
-  });
+  const main = menu(appUrl);
+  await send(id, main.text, main.markup);
 }
 
 export async function handleUpdate(raw: unknown, origin: string) {
@@ -85,12 +125,14 @@ export async function handleUpdate(raw: unknown, origin: string) {
     await tg("answerCallbackQuery", { callback_query_id: callback.id }).catch(() => undefined);
     const user = await getUser(id);
     if (!user) return;
-    if (callback.data === "ref" && user.phone) {
-      const settings = await loadSettings();
-      await send(id, `👥 Taklif havolangiz:\nhttps://t.me/${BOT_USERNAME}?start=ref_${id}\n\nHar bir ro‘yxatdan o‘tgan do‘stingiz uchun ${fmt(settings.referral_bonus)} tanga olasiz.`);
-    } else if (callback.data === "bal" && user.phone) {
-      const settings = await loadSettings();
-      await send(id, `💰 Balansingiz: ${fmt(user.coins)} tanga\n≈ ${fmt(somValue(user.coins, settings.som_per_1000_coins))} so‘m`);
+    const settings = await loadSettings();
+    const registered = !!user.phone && (user.subscribed || !settings.channel);
+    const messageId = callback.message?.message_id;
+    if (callback.data === "about" && registered) {
+      await show(id, messageId, aboutText(settings), { inline_keyboard: [[{ text: "⬅️ Orqaga", callback_data: "menu" }]] });
+    } else if (callback.data === "menu" && registered) {
+      const main = menu(settings.webapp_url || origin);
+      await show(id, messageId, main.text, main.markup);
     } else {
       await nextStep(id, origin);
     }

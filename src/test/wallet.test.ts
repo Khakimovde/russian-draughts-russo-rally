@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { initDataCheckString, verifyInitData } from "@/lib/telegram.server";
-import { countdown, nextDayStart, nextWeekStart, playsLeft, somValue, weeklyLimit, withdrawProblem } from "@/lib/wallet";
+import { activeVip, earningSom, vipExpiry, countdown, nextDayStart, nextWeekStart, playsLeft, somValue, weeklyLimit, withdrawProblem } from "@/lib/wallet";
 
 const limits = { none: 20000, bronze: 50000, silver: 150000, gold: 500000 };
 const base = { balance: 1_000_000, somPer1000Coins: 100, minSom: 10000, weekUsedSom: 0 };
@@ -84,5 +84,24 @@ describe("Telegram launch data", () => {
     expect(await verifyInitData(initData.replace("5326022510", "5326022511"), "777", publicHex, now)).toBeNull();
     expect(await verifyInitData(initData, "777", publicHex, now + 49 * 3600 * 1000)).toBeNull();
     expect(await verifyInitData(initData, "777")).toBeNull();
+  });
+});
+
+describe("Earnings shown per level", () => {
+  it("250 so'm per game and 20 games a day make 150 000 so'm a month", () => {
+    expect(earningSom(20 * 30, 2500, 100)).toBe(150_000);
+  });
+});
+
+describe("Paid level lasts one month", () => {
+  it("ends on the same day of the next month", () => {
+    expect(vipExpiry(Date.UTC(2026, 11, 26, 4, 19, 0))).toBe(Date.UTC(2027, 0, 26, 4, 19, 0));
+    expect(vipExpiry(Date.UTC(2027, 0, 31, 10, 0, 0))).toBe(Date.UTC(2027, 1, 28, 10, 0, 0));
+  });
+  it("drops back to the ordinary level once the month is over", () => {
+    const until = new Date(Date.UTC(2027, 0, 26, 4, 19, 0)).toISOString();
+    expect(activeVip("gold", until, Date.UTC(2027, 0, 26, 4, 18, 59))).toBe("gold");
+    expect(activeVip("gold", until, Date.UTC(2027, 0, 26, 4, 19, 0))).toBe("none");
+    expect(activeVip("gold", null, Date.UTC(2030, 0, 1))).toBe("gold");
   });
 });

@@ -1,5 +1,8 @@
 // Pure money rules shared by the screens; the database enforces the same rules in tg_withdraw.
 export const BOT_USERNAME = "Checkersgold_bot";
+export const ADMIN_USERNAME = "Checkers_admin";
+// Monthly price of each paid level, in so'm.
+export const VIP_PRICES = { bronze: 29_000, silver: 59_000, gold: 99_000 } as const;
 export type Vip = "none" | "bronze" | "silver" | "gold";
 export type Limits = Record<Vip, number>;
 
@@ -14,6 +17,28 @@ export function weeklyLimit(vip: string, limits: Limits): number {
 // Daily game limit: same level lookup as the weekly withdrawal limit.
 export function playsLeft(vip: string, limits: Limits, usedToday: number): number {
   return Math.max(0, weeklyLimit(vip, limits) - usedToday);
+}
+
+// The most a player can earn from this many games if every one is won.
+export function earningSom(games: number, winReward: number, somPer1000Coins: number): number {
+  return somValue(games * winReward, somPer1000Coins);
+}
+
+// A paid level lasts one month: until the same day of the next month (or its last day when shorter).
+export function vipExpiry(now: number): number {
+  const d = new Date(now);
+  const end = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + 1, 1, d.getUTCHours(), d.getUTCMinutes(), d.getUTCSeconds()));
+  const lastDay = new Date(Date.UTC(end.getUTCFullYear(), end.getUTCMonth() + 1, 0)).getUTCDate();
+  end.setUTCDate(Math.min(d.getUTCDate(), lastDay));
+  return end.getTime();
+}
+
+export function activeVip(vip: string, until: string | null, now: number): string {
+  return until && Date.parse(until) <= now ? "none" : vip;
+}
+
+export function dateText(iso: string): string {
+  return new Date(Date.parse(iso) + 5 * 3_600_000).toISOString().slice(0, 10).split("-").reverse().join(".");
 }
 
 // Days and weeks turn over at Tashkent midnight (UTC+5, no daylight saving), as in the database.

@@ -3,7 +3,7 @@ import { z } from "zod";
 import { supabaseAdmin as db } from "@/integrations/supabase/client.server";
 import type { AdminSettings, AdminUser, Info, Leader, Player, Withdrawal } from "./game-types";
 import { displayName, getBotId, tg, verifyInitData, type TgUser } from "./telegram.server";
-import { problemText, tashkentDay } from "./wallet";
+import { activeVip, dateText, problemText, tashkentDay, vipExpiry } from "./wallet";
 
 class ApiError extends Error {
   constructor(
@@ -87,6 +87,12 @@ async function ensurePlayer(user: TgUser, guest: boolean): Promise<Row> {
     row = { ...row, ...profile };
   }
   if (!row) throw new ApiError(500, "O‘yinchi yaratilmadi.");
+  // A paid level ends by itself one month after it was given.
+  if (row.vip !== "none" && activeVip(row.vip, row.vip_until, Date.now()) === "none") {
+    const { error } = await db.from("tg_users").update({ vip: "none", vip_until: null }).eq("telegram_id", user.id);
+    if (error) throw error;
+    row = { ...row, vip: "none", vip_until: null };
+  }
   return row;
 }
 
@@ -97,7 +103,7 @@ async function isAdmin(id: number): Promise<boolean> {
 }
 
 function toPlayer(row: Row): Player {
-  return { telegram_id: row.telegram_id, name: displayName(row), username: row.username, photo_url: row.photo_url, coins: row.coins, wins: row.wins, games: row.games, difficulty: row.difficulty, last_spin: row.last_spin, vip: row.vip };
+  return { telegram_id: row.telegram_id, name: displayName(row), username: row.username, photo_url: row.photo_url, coins: row.coins, wins: row.wins, games: row.games, difficulty: row.difficulty, last_spin: row.last_spin, vip: row.vip, vip_until: row.vip_until };
 }
 
 async function me(row: Row): Promise<{ player: Player; info: Info }> {
@@ -235,23 +241,25 @@ async function run(auth: string | null, body: unknown): Promise<unknown> {
       return { ok: true };
     }
     case "admin_users": {
-      let query = db.from("tg_users").select("telegram_id,first_name,last_name,username,phone,coins,vip,wins,games").order("created_at", { ascending: false }).limit(20);
+      let query = db.from("tg_users").select("telegram_id,first_name,last_name,username,phone,coins,vip,vip_until,wins,games").order("created_at", { ascending: false }).limit(20);
       const q = input.q.replace(/[^\p{L}\p{N}_ ]/gu, "");
       if (/^\d+$/.test(q)) query = query.eq("telegram_id", Number(q));
       else if (q) query = query.or(`username.ilike.%${q}%,first_name.ilike.%${q}%`);
       const { data, error } = await query;
       if (error) throw error;
-      const items: AdminUser[] = data.map((u) => ({ telegram_id: u.telegram_id, name: displayName(u), username: u.username, phone: u.phone, coins: u.coins, vip: u.vip, wins: u.wins, games: u.games }));
+      const items: AdminUser[] = data.map((u) => ({ telegram_id: u.telegram_id, name: displayName(u), username: u.username, phone: u.phone, coins: u.coins, vip: u.vip, vip_until: u.vip_until, wins: u.wins, games: u.games }));
       return { items };
     }
     case "admin_user_set": {
       const target = await loadRow(input.telegram_id);
       if (!target) throw new ApiError(404, "O‘yinchi topilmadi.");
+      const until = input.vip && input.vip !== "none" ? new Date(vipExpiry(Date.now())).toISOString() : null;
       const { error } = await db.from("tg_users").update({
-        ...(input.vip ? { vip: input.vip } : {}),
+        ...(input.vip ? { vip: input.vip, vip_until: until } : {}),
         ...(input.coins_delta ? { coins: Math.max(0, target.coins + input.coins_delta) } : {}),
       }).eq("telegram_id", input.telegram_id);
       if (error) throw error;
+      if (until) await notify(input.telegram_id, `👑 Sizga ${({ bronze: "Bronza", silver: "Kumush", gold: "Oltin" } as Record<string, string>)[input.vip ?? ""] ?? "VIP"} darajasi yoqildi. U ${dateText(until)} gacha amal qiladi.`);
       return { ok: true };
     }
   }

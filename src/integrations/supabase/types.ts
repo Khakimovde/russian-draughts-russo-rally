@@ -140,6 +140,7 @@ export type Database = {
           telegram_id: number
           username: string | null
           vip: string
+          vip_until: string | null
           wins: number
         }
         ComputedFields: never
@@ -163,6 +164,7 @@ export type Database = {
           telegram_id: number
           username?: string | null
           vip?: string
+          vip_until?: string | null
           wins?: number
         }
         Update: {
@@ -185,6 +187,7 @@ export type Database = {
           telegram_id?: number
           username?: string | null
           vip?: string
+          vip_until?: string | null
           wins?: number
         }
         Relationships: []

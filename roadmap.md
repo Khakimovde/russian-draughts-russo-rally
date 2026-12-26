@@ -31,3 +31,8 @@
 - [x] Daily game limit (6/10/20/40) with countdown; start screen with one Monetag ad per game.
 - [x] Profile: achievements, game settings and level number removed.
 - [ ] Not verified inside Telegram: the Monetag ad actually showing.
+
+## Prices, one-month VIP, new bot menu
+- [x] Prices 29 000 / 59 000 / 99 000; earnings per level shown; VIP ends after one month; "VIP olish" opens @Checkers_admin.
+- [x] Bot menu: ❄️ Boshlash, 📖 O‘yin haqida (with back), ☃️ Aloqa.
+- [ ] "🎁 Yangi yil sovg‘asi" waits on the user's choice: not built as "pay a commission first to receive the gift".
