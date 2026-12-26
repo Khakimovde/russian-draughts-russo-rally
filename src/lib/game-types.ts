@@ -63,6 +63,7 @@ export type AdminUser = {
   coins: number;
   vip: string;
   vip_until: string | null;
+  gift_som: number | null;
   wins: number;
   games: number;
 };

@@ -35,4 +35,5 @@
 ## Prices, one-month VIP, new bot menu
 - [x] Prices 29 000 / 59 000 / 99 000; earnings per level shown; VIP ends after one month; "VIP olish" opens @Checkers_admin.
 - [x] Bot menu: ❄️ Boshlash, 📖 O‘yin haqida (with back), ☃️ Aloqa.
-- [ ] "🎁 Yangi yil sovg‘asi" waits on the user's choice: not built as "pay a commission first to receive the gift".
+- [x] "🎁 Yangi yil sovg‘asi" in the bot: one random amount per player (50 000–200 000 so'm), free, claimed by writing to @Checkers_admin; amount visible in the admin panel.
+- [ ] Not verified with a real Telegram account: the new bot buttons.

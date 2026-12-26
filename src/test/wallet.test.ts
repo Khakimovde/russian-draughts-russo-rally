@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { initDataCheckString, verifyInitData } from "@/lib/telegram.server";
-import { activeVip, earningSom, vipExpiry, countdown, nextDayStart, nextWeekStart, playsLeft, somValue, weeklyLimit, withdrawProblem } from "@/lib/wallet";
+import { giftAmount, activeVip, earningSom, vipExpiry, countdown, nextDayStart, nextWeekStart, playsLeft, somValue, weeklyLimit, withdrawProblem } from "@/lib/wallet";
 
 const limits = { none: 20000, bronze: 50000, silver: 150000, gold: 500000 };
 const base = { balance: 1_000_000, somPer1000Coins: 100, minSom: 10000, weekUsedSom: 0 };
@@ -103,5 +103,14 @@ describe("Paid level lasts one month", () => {
     expect(activeVip("gold", until, Date.UTC(2027, 0, 26, 4, 18, 59))).toBe("gold");
     expect(activeVip("gold", until, Date.UTC(2027, 0, 26, 4, 19, 0))).toBe("none");
     expect(activeVip("gold", null, Date.UTC(2030, 0, 1))).toBe("gold");
+  });
+});
+
+describe("New Year gift", () => {
+  it("is always between 50 000 and 200 000 so'm", () => {
+    expect(giftAmount(0)).toBe(50_000);
+    expect(giftAmount(0.5)).toBe(125_000);
+    expect(giftAmount(0.999999)).toBe(200_000);
+    expect(giftAmount(1)).toBe(200_000);
   });
 });

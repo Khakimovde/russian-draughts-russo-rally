@@ -1,0 +1,1 @@
+ALTER TABLE public.tg_users ADD COLUMN gift_som integer;

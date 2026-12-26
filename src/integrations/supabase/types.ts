@@ -127,6 +127,7 @@ export type Database = {
           first_name: string
           game_open: boolean
           games: number
+          gift_som: number | null
           last_name: string
           last_result_at: string | null
           last_spin: string | null
@@ -151,6 +152,7 @@ export type Database = {
           first_name?: string
           game_open?: boolean
           games?: number
+          gift_som?: number | null
           last_name?: string
           last_result_at?: string | null
           last_spin?: string | null
@@ -174,6 +176,7 @@ export type Database = {
           first_name?: string
           game_open?: boolean
           games?: number
+          gift_som?: number | null
           last_name?: string
           last_result_at?: string | null
           last_spin?: string | null

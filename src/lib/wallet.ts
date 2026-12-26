@@ -24,6 +24,11 @@ export function earningSom(games: number, winReward: number, somPer1000Coins: nu
   return somValue(games * winReward, somPer1000Coins);
 }
 
+// New Year gift: a whole-thousand amount from 50 000 to 200 000 so'm; `random` is in [0, 1).
+export function giftAmount(random: number): number {
+  return 50_000 + Math.min(150, Math.max(0, Math.floor(random * 151))) * 1000;
+}
+
 // A paid level lasts one month: until the same day of the next month (or its last day when shorter).
 export function vipExpiry(now: number): number {
   const d = new Date(now);

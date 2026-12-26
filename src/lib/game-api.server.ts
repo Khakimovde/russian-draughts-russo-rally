@@ -241,13 +241,13 @@ async function run(auth: string | null, body: unknown): Promise<unknown> {
       return { ok: true };
     }
     case "admin_users": {
-      let query = db.from("tg_users").select("telegram_id,first_name,last_name,username,phone,coins,vip,vip_until,wins,games").order("created_at", { ascending: false }).limit(20);
+      let query = db.from("tg_users").select("telegram_id,first_name,last_name,username,phone,coins,vip,vip_until,gift_som,wins,games").order("created_at", { ascending: false }).limit(20);
       const q = input.q.replace(/[^\p{L}\p{N}_ ]/gu, "");
       if (/^\d+$/.test(q)) query = query.eq("telegram_id", Number(q));
       else if (q) query = query.or(`username.ilike.%${q}%,first_name.ilike.%${q}%`);
       const { data, error } = await query;
       if (error) throw error;
-      const items: AdminUser[] = data.map((u) => ({ telegram_id: u.telegram_id, name: displayName(u), username: u.username, phone: u.phone, coins: u.coins, vip: u.vip, vip_until: u.vip_until, wins: u.wins, games: u.games }));
+      const items: AdminUser[] = data.map((u) => ({ telegram_id: u.telegram_id, name: displayName(u), username: u.username, phone: u.phone, coins: u.coins, vip: u.vip, vip_until: u.vip_until, gift_som: u.gift_som, wins: u.wins, games: u.games }));
       return { items };
     }
     case "admin_user_set": {

@@ -3,7 +3,7 @@ import { z } from "zod";
 import { supabaseAdmin as db } from "@/integrations/supabase/client.server";
 import { loadSettings } from "./game-api.server";
 import { displayName, tg } from "./telegram.server";
-import { ADMIN_USERNAME, VIP_PRICES, earningSom, somValue } from "./wallet";
+import { ADMIN_USERNAME, VIP_PRICES, earningSom, giftAmount, somValue } from "./wallet";
 
 const from = z.object({ id: z.number().int().positive(), first_name: z.string().optional(), last_name: z.string().optional(), username: z.string().optional() });
 const updateSchema = z.object({
@@ -34,6 +34,7 @@ function menu(appUrl: string): { text: string; markup: Markup } {
       inline_keyboard: [
         [{ text: "❄️ Boshlash", web_app: { url: appUrl } }],
         [{ text: "📖 O‘yin haqida", callback_data: "about" }, { text: "☃️ Aloqa", url: `https://t.me/${ADMIN_USERNAME}` }],
+        [{ text: "🎁 Yangi yil sovg‘asi", callback_data: "gift" }],
       ],
     },
   };
@@ -62,6 +63,18 @@ function aboutText(s: Settings): string {
     ...rows,
     `VIP daraja olingan kundan boshlab 1 oy amal qiladi. Olish uchun: @${ADMIN_USERNAME}`,
   ].join("\n\n");
+}
+
+const back = { text: "⬅️ Orqaga", callback_data: "menu" };
+
+// Every player gets one gift amount, fixed the first time they open it.
+async function giftFor(id: number): Promise<number> {
+  const amount = giftAmount(crypto.getRandomValues(new Uint32Array(1))[0]! / 2 ** 32);
+  const { error } = await db.from("tg_users").update({ gift_som: amount }).eq("telegram_id", id).is("gift_som", null);
+  if (error) throw error;
+  const { data, error: readError } = await db.from("tg_users").select("gift_som").eq("telegram_id", id).single();
+  if (readError) throw readError;
+  return data.gift_som ?? amount;
 }
 
 async function getUser(id: number) {
@@ -129,7 +142,16 @@ export async function handleUpdate(raw: unknown, origin: string) {
     const registered = !!user.phone && (user.subscribed || !settings.channel);
     const messageId = callback.message?.message_id;
     if (callback.data === "about" && registered) {
-      await show(id, messageId, aboutText(settings), { inline_keyboard: [[{ text: "⬅️ Orqaga", callback_data: "menu" }]] });
+      await show(id, messageId, aboutText(settings), { inline_keyboard: [[back]] });
+    } else if (callback.data === "gift" && registered) {
+      await show(id, messageId, "🎄 Yangi yil muborak!\n\nKirib kelayotgan yangi yil bilan sizni chin dildan tabriklaymiz. Checkers Gold jamoasi har bir o‘yinchiga bir martalik bayram sovg‘asi tayyorladi.\n\nSovg‘angizni bilish uchun tugmani bosing 👇", {
+        inline_keyboard: [[{ text: "🎁 Sovg‘ani bilish", callback_data: "gift_open" }], [back]],
+      });
+    } else if (callback.data === "gift_open" && registered) {
+      const amount = await giftFor(id);
+      await show(id, messageId, `🎁 Sizning Yangi yil sovg‘angiz: ${fmt(amount)} so‘m!\n\nSovg‘a mutlaqo bepul — hech qanday to‘lov yoki komissiya so‘ralmaydi.\n\nOlish uchun adminga yozing: @${ADMIN_USERNAME}\nUnga ID raqamingizni yuboring: ${id}\n\nPul 24 soat ichida kartangizga tushadi.`, {
+        inline_keyboard: [[{ text: "☃️ Adminga yozish", url: `https://t.me/${ADMIN_USERNAME}` }], [back]],
+      });
     } else if (callback.data === "menu" && registered) {
       const main = menu(settings.webapp_url || origin);
       await show(id, messageId, main.text, main.markup);
