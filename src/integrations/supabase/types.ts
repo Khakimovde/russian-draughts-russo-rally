@@ -16,6 +16,7 @@ export type Database = {
     Tables: {
       app_settings: {
         Row: {
+          bot_texts: NonNullable<Json>
           channel: string
           id: number
           limit_bronze: number
@@ -35,6 +36,7 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          bot_texts?: NonNullable<Json>
           channel?: string
           id?: number
           limit_bronze?: number
@@ -53,6 +55,7 @@ export type Database = {
           win_reward?: number
         }
         Update: {
+          bot_texts?: NonNullable<Json>
           channel?: string
           id?: number
           limit_bronze?: number

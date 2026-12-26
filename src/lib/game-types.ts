@@ -67,4 +67,4 @@ export type AdminUser = {
   wins: number;
   games: number;
 };
-export type AdminOverview = { settings: AdminSettings; users: number; pending: Withdrawal[] };
+export type AdminOverview = { settings: AdminSettings; texts: Record<string, string>; users: number; pending: Withdrawal[] };

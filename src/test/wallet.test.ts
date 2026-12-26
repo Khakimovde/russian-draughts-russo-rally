@@ -114,3 +114,21 @@ describe("New Year gift", () => {
     expect(giftAmount(1)).toBe(200_000);
   });
 });
+
+describe("Bot texts edited by the admin", () => {
+  it("uses the admin's wording and keeps the default for the rest", async () => {
+    const { resolveTexts, defaultTexts } = await import("@/lib/bot-texts");
+    const texts = resolveTexts({ btn_start: "🚀 O‘ynash", menu: "   " });
+    expect(texts.btn_start).toBe("🚀 O‘ynash");
+    expect(texts.menu).toBe(defaultTexts().menu);
+    expect(texts.btn_about).toBe("📖 O‘yin haqida");
+  });
+  it("stores only changed, known texts", async () => {
+    const { changedTexts, defaultTexts } = await import("@/lib/bot-texts");
+    expect(changedTexts({ ...defaultTexts(), btn_contact: "📞 Bog‘lanish", unknown: "x" })).toEqual({ btn_contact: "📞 Bog‘lanish" });
+  });
+  it("fills real values into the marks", async () => {
+    const { fillText } = await import("@/lib/bot-texts");
+    expect(fillText("Sovg‘a: {summa} so‘m, ID {id}, {boshqa}", { summa: "120 000", id: 7 })).toBe("Sovg‘a: 120 000 so‘m, ID 7, {boshqa}");
+  });
+});

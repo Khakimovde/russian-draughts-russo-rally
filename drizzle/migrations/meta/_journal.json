@@ -29,6 +29,13 @@
       "when": 1798259022859,
       "tag": "0003_new_year_gift",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1798259942192,
+      "tag": "0004_bot_texts",
+      "breakpoints": true
     }
   ]
 }

@@ -1,6 +1,7 @@
 import { z } from "zod";
 
 import { supabaseAdmin as db } from "@/integrations/supabase/client.server";
+import { changedTexts, fillText, resolveTexts } from "./bot-texts";
 import type { AdminSettings, AdminUser, Info, Leader, Player, Withdrawal } from "./game-types";
 import { displayName, getBotId, tg, verifyInitData, type TgUser } from "./telegram.server";
 import { activeVip, dateText, problemText, tashkentDay, vipExpiry } from "./wallet";
@@ -36,6 +37,7 @@ const schema = z.discriminatedUnion("action", [
       webapp_url: z.string().trim().max(300).regex(/^(https:\/\/\S+)?$/),
     }),
   }),
+  z.object({ action: z.literal("admin_texts"), texts: z.record(z.string().max(40), z.string().max(4000)) }),
   z.object({ action: z.literal("admin_process"), id: z.string().uuid(), approve: z.boolean() }),
   z.object({ action: z.literal("admin_users"), q: z.string().trim().max(64) }),
   z.object({ action: z.literal("admin_user_set"), telegram_id: z.number().int().positive(), vip: vip.optional(), coins_delta: z.number().int().min(-1_000_000_000).max(1_000_000_000).optional() }),
@@ -220,9 +222,9 @@ async function run(auth: string | null, body: unknown): Promise<unknown> {
         db.from("withdrawals").select("id,telegram_id,coins,som,card,status,created_at").eq("status", "pending").order("created_at").limit(50),
       ]);
       if (pending.error) throw pending.error;
-      const { id: _id, ...rest } = settings;
+      const { id: _id, bot_texts: saved, ...rest } = settings;
       const view: AdminSettings = rest;
-      return { settings: view, users: users.count ?? 0, pending: await withNames(pending.data) };
+      return { settings: view, texts: resolveTexts(saved), users: users.count ?? 0, pending: await withNames(pending.data) };
     }
     case "admin_settings": {
       const { error } = await db.from("app_settings").update(input.settings).eq("id", 1);
@@ -233,11 +235,19 @@ async function run(auth: string | null, body: unknown): Promise<unknown> {
       }
       return { ok: true };
     }
+    case "admin_texts": {
+      const { error } = await db.from("app_settings").update({ bot_texts: changedTexts(input.texts) }).eq("id", 1);
+      if (error) throw error;
+      return { ok: true };
+    }
     case "admin_process": {
       const { error } = await db.rpc("tg_withdraw_process", { _wid: input.id, _approve: input.approve });
       if (error) ruleError(error);
       const { data: w } = await db.from("withdrawals").select("telegram_id,som").eq("id", input.id).maybeSingle();
-      if (w) await notify(w.telegram_id, input.approve ? `✅ ${fmt(w.som)} so‘m yechish so‘rovingiz tasdiqlandi.` : `❌ ${fmt(w.som)} so‘m yechish so‘rovingiz rad etildi. Tangalar balansingizga qaytarildi.`);
+      if (w) {
+        const t = resolveTexts((await loadSettings()).bot_texts);
+        await notify(w.telegram_id, fillText(input.approve ? t.withdraw_ok : t.withdraw_no, { summa: fmt(w.som) }));
+      }
       return { ok: true };
     }
     case "admin_users": {
@@ -259,7 +269,11 @@ async function run(auth: string | null, body: unknown): Promise<unknown> {
         ...(input.coins_delta ? { coins: Math.max(0, target.coins + input.coins_delta) } : {}),
       }).eq("telegram_id", input.telegram_id);
       if (error) throw error;
-      if (until) await notify(input.telegram_id, `👑 Sizga ${({ bronze: "Bronza", silver: "Kumush", gold: "Oltin" } as Record<string, string>)[input.vip ?? ""] ?? "VIP"} darajasi yoqildi. U ${dateText(until)} gacha amal qiladi.`);
+      if (until) {
+        const t = resolveTexts((await loadSettings()).bot_texts);
+        const level = ({ bronze: "Bronza", silver: "Kumush", gold: "Oltin" } as Record<string, string>)[input.vip ?? ""] ?? "VIP";
+        await notify(input.telegram_id, fillText(t.vip_given, { daraja: level, sana: dateText(until) }));
+      }
       return { ok: true };
     }
   }

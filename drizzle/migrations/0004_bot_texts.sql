@@ -1,0 +1,1 @@
+ALTER TABLE public.app_settings ADD COLUMN bot_texts jsonb NOT NULL DEFAULT '{}'::jsonb;
